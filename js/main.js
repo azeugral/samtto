@@ -160,23 +160,35 @@
     const cta = $("[data-lb-cta]", lb);
     const reserve = $("[data-lb-reserve]", lb);
     let current = null;
+    // nome, legenda e preço saem do próprio card (o editor do cliente só mexe no que aparece)
+    const txt = (e) => (e?.textContent || "").trim();
+    const nomeDe = (c) => c.dataset.title || txt($(".card__t", c));
+    const precoDe = (c) => txt($(".card__s b", c));
+    const subDe = (c) => {
+      if (c.dataset.sub) return c.dataset.sub;
+      if (c.dataset.cat) {
+        const f = $(`.filter[data-filter="${c.dataset.cat.split(" ")[0]}"]`);
+        return [txt($(".card__s", c)), (f?.firstChild?.textContent || "").trim()].filter(Boolean).join(" · ");
+      }
+      return [c.closest("[data-sub]")?.dataset.sub, precoDe(c)].filter(Boolean).join(" · ");
+    };
     $$("[data-grid] .card, [data-flash] .card").forEach((c) => {
       c.addEventListener("click", () => {
         current = c;
         const src = $("img", c);
         img.src = src.dataset.full || src.src; img.alt = src.alt;
-        const nome = c.dataset.title || "";
+        const nome = nomeDe(c);
         $("[data-lb-title]", lb).textContent = nome.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, "_") + ".png";
         $("[data-lb-name]", lb).textContent = nome;
-        $("[data-lb-sub]", lb).textContent = c.dataset.sub || "";
+        $("[data-lb-sub]", lb).textContent = subDe(c);
         if (cta) cta.href = `/orcamento?ref=${encodeURIComponent(nome)}`;
         lb.showModal();
       });
     });
     reserve?.addEventListener("click", (e) => {
       e.preventDefault();
-      const nome = current?.dataset.reserve || "";
-      abreWa(lb.dataset.lbMsg ? lb.dataset.lbMsg.replace("{nome}", nome) : `Salve Samtto! Quero reservar um desenho disponível: ${nome}. Qual o valor e as datas livres?`);
+      const nome = current ? current.dataset.reserve || nomeDe(current) : "";
+      abreWa(lb.dataset.lbMsg ? lb.dataset.lbMsg.replace("{nome}", nome).replace("{preco}", current ? precoDe(current) : "") : `Salve Samtto! Quero reservar um desenho disponível: ${nome}. Qual o valor e as datas livres?`);
     });
     $("[data-close]", lb).addEventListener("click", () => lb.close());
     lb.addEventListener("click", (e) => { if (e.target === lb || e.target.classList.contains("dlg")) lb.close(); });
